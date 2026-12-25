@@ -11,3 +11,6 @@ __pycache__/
 node_modules/
 .claude/settings.local.json
 .codex/config.toml
+.obsidian/
+.bk-obsidian/
+.claude/scheduled_tasks.lock

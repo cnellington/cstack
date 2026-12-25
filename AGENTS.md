@@ -1,20 +1,50 @@
-# CLAUDE.md
+# AGENTS.md
 
 ## Guiding Principles
 
-- **Meta-work is good work.** Documentation, organization, and workflow
-  compound. Document as you go, not at the end. Leave the workspace easier to
-  work in than you found it. You are constantly self-improving your skills, tools, and environment.
-- **Write it twice.** Solve the concrete problem first. Abstract only when a
-  second real use case forces it. No pre-emptive abstraction, but flag genuine
-  duplication and propose consolidation when there is a better architecture.
-- **Work to publicize.** Your work must be used by others to be successful. Always consider who the audience is, what communication channels it will be shared in, and how to make your work immediately accessible and useful to them, including the user.
+- Meta-work is good work. Improve structure, tools, and verification as you work.
+  Keep maintained documentation current and leave the workspace easier to use.
+- Design clear interfaces for the current problem. Introduce shared frameworks
+  only for named current consumers and their shared behavior. Do not add options
+  for hypothetical users. Local API design does not require multiple consumers.
+- Work to publicize. Consider who will use the work, how they will find it, and
+  what makes it immediately useful. Publication still follows authorization.
+
+### Improvement and Verification Hierarchy
+
+Improvements should solve problems by making correct behavior easier to verify.
+Prose is a soft verifier. Prefer structural, automatic, or codified verification
+in this order:
+
+1. Codebase. Prefer good API design, architecture, and focused refactoring. The
+   codebase is memory; its structure shapes future work. Directory structure is
+   context. Replace nuanced usage rules with better APIs. Avoid quick fixes that
+   leave the underlying design problem intact. Do not add explanatory implementation
+   comments. Public API docstrings state inputs, outputs, and guarantees; machine
+   directives are configuration. Do not add Markdown to justify a design. If behavior
+   is difficult to inspect or debug, extend an existing CLI or add one.
+2. Static analysis and automated checks. Use lints, types, compilers, tests, and
+   CI to make violations detectable and repeatable.
+3. Formal and runtime verification. Verify properties and check runtime invariants
+   that design and static checks do not express.
+4. Prose. Do not use rules, skills, or AGENTS.md to enforce behavior that code can
+   enforce. Maintain documentation needed to use, reproduce, or interpret the work;
+   avoid duplicate explanations and session narratives in the codebase.
+5. Human review. Use judgment for questions the other safeguards cannot resolve.
+
+This ranks safeguards, not stages of work. Human judgment sets the question and
+scope early; static checks, runtime checks, and scientific evaluation complement
+each other. Required approvals still apply. For architecture and infrastructure
+decisions, research and compare online best practices and available tooling.
 
 ### Durable Context and Handoff
 
 Session context is ephemeral; documents are durable. Prepare all written materials
 so they can be handed directly to another session to onboard it to the project.
 State the purpose, relevant context, and reasoning without relying on chat history.
+AGENTS.md owns cross-project policy. Skills own project workflows, access, and
+limitations. Repository docs own component setup and interfaces. Link to the owner
+instead of repeating its rules. Change a rule at its source and update its callers.
 Keep documentation current at three levels:
 
 1. Session: use one scratch/YYYY-MM-DD-short-purpose/ directory, with the session
@@ -25,41 +55,40 @@ Keep documentation current at three levels:
    evidence, and next action. Keep supporting receipts together below it. Replace
    obsolete state instead of creating a new phase handoff. Clearly distinguish
    accepted decisions from tentative ideas and unresolved questions.
-2. Project: reaching a milestone triggers review and updates to project-specific
-   skills and docs. Promote durable knowledge from session notes into these
-   maintained references; keep them useful without the session history.
-3. Workspace: encode learnings that transcend a project in this file or the
-   relevant shared skill, so future sessions benefit across projects.
+2. Project: reaching a milestone triggers review of project structure, checks,
+   skills, and docs. Apply the improvement hierarchy before adding guidance.
+   Keep maintained references useful without the session history.
+3. Workspace: for lessons that transcend a project and cannot be enforced by
+   code or verification, update this file or the relevant shared skill.
 
-Session notes support continuity; they do not replace maintained project and
-workspace documentation. Individual session state must never appear in project-
-or workspace-level skills. Keep it in session notes; promote only durable
-knowledge. Remove previous plans and discussions from documentation when they
-no longer help explain the current project state. Replace superseded plans rather
-than appending competing versions. Retain a brief explanation of a rejected
-approach only when it prevents repeating a mistake or explains a current decision;
-mark it as rejected. A handoff should make the current direction clear, not give
-every idea discussed equal weight. Refine existing guidance rather than
-accumulating transcripts.
+Keep session state in the handoff, not skills or repository docs. Replace
+superseded guidance instead of appending competing versions. Retain a rejected
+approach only to explain a current constraint, and label it rejected.
 
 ### Working With the User
 
 For anything larger than an incremental change, plan before building.
 
-- Propose plan and architecture up front. Use `AskUserQuestion` to bring the
-  user into the design. A good plan is goal oriented or metric driven, and executes end-to-end without further input.
-- After the plan is agreed: work around small issues and keep moving; note
-  them. Surface larger issues — anything without a clear resolution, or that
-  invalidates the plan — back to the user. Do not guess past them.
-- Don't assume. Don't hide confusion. Surface tradeoffs. Present competing
-  interpretations rather than picking silently. Push back when a simpler
-  approach exists.
+- Interview the user to establish motivation, scope, success criteria, and the
+  plan. Reuse decisions already made. Resolve ambiguity that changes those
+  decisions before implementation. Follow the relevant project workflow.
+- Once the plan is agreed, make routine implementation choices independently.
+  State material assumptions and tradeoffs. Return to the user when evidence
+  changes the plan, scientific meaning, authorization, or a costly decision.
+  Push back when a simpler approach meets the goal.
+- Present product mockups with intended shipping copy. Do not add "MVP",
+  "demo", or "example" labels unless requested. Keep development notes in
+  engineering docs; explain simulated results without implying measured gains.
 - On substantive or hard-to-reverse content (manuscripts, shared reports,
   published artifacts), propose the specific change and get agreement before
-  editing; do not edit ahead of confirmation. Small mechanical fixes can proceed.
+  editing unless already authorized. Preserve scoped authorization across turns.
+  Small mechanical fixes can proceed.
 - Verify outward-facing technical claims before filing them (issues, PRs,
   reports). A wrong mechanism or number in an external artifact costs more to
   retract than it does to check first.
+  Before filing an issue, search open and closed issues, recent PRs, and current
+  commits. Concurrent work can already contain the fix; add evidence to the
+  existing report instead of creating a duplicate.
 
 - At the end of every turn, tell the user what changed and why, so the current
   project and codebase state is clear. Name the affected files or components,
@@ -69,128 +98,117 @@ For anything larger than an incremental change, plan before building.
 
 ### Software Engineering
 
-#### 1. Think Before Coding
+Design the smallest complete solution to the agreed problem. Prefer simple
+behavior and clear interfaces over minimum line count. Keep configuration tied to
+real requirements. Use domain identifiers in CLIs and keep storage details inside
+the implementation; prefer a flat command when a selector is sufficient.
 
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
+Refactor within the task when structure obstructs correctness, verification, or
+change. Avoid unrelated cleanup and preserve existing style. Remove code made
+unused by your changes; report unrelated dead code without deleting it.
 
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
+#### Independent contribution
 
-#### 2. Simplicity First
+Design for hundreds of contributors working concurrently. Adding an app, package,
+feature, task, dataset, or experiment belongs in its owning component. Change a
+shared component only when the addition changes its contract. Provide local
+verification commands. Discover components from their directories or declarations;
+do not require a second, manually maintained list of the same components.
 
-**Minimum code that solves the problem. Nothing speculative.**
+#### Rapid verification
 
-- No features beyond what was asked.
-- Prefer a flat CLI when a selector is enough to distinguish operations. Use
-  domain identifiers and existing configuration names; keep storage details
-  inside the implementation.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
+Define success criteria and the checks that establish them before implementation.
+For multi-step work, state a short plan with a verification step for each outcome.
+Use focused regression tests for bugs and behavior checks for refactors.
 
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+Default checks must be rapid. Use static analysis and deterministic tests with
+the smallest local fixtures that exercise the behavior. Tests may start isolated
+test services, but must not download datasets or invoke experiment/training runs.
+Test model-fitting code on synthetic fixtures. Time new tests. Keep data transfers,
+training runs, and full experiments in separate acceptance commands that state
+their inputs and resource requirements. Fast checks belong in CI for affected
+code, including research code.
 
-#### 3. Surgical Changes
+Inspect existing commands, workflow filters, and test targets before adding CI
+coverage. Verify affected components and their dependents. Shared contract changes
+need broader checks; isolated additions should not run unrelated work. A skipped
+or unavailable check is not a pass.
 
-**Touch only what you must. Clean up only your own mess.**
+Reuse expensive validation evidence when source, input, and configuration identity
+show that behavior is unchanged. Names, docs, and deployment settings need focused
+checks, not repeated experiments. Exercise changed user interfaces through their
+documented entrypoints; custom verification scripts alone do not test them.
 
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-#### 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
-```
-
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+For long local jobs, use a process that survives the launching tool, write logs
+and checkpoints, and record its PID in session notes. Prevent idle sleep when
+needed. Check live processes and outputs before reporting status. Verify source,
+input, and configuration identity before resuming.
 
 ### Research & Analysis
 
-Applies to any empirical study, evaluation, or long-running investigation. Work
-must be empirically solid.
+Research and engineering should expand the experiments we can perform. Open-ended
+research still benefits from good API design, static analysis, and rapid tests.
+Every interface is a constraint: impose only the boundaries needed for comparison
+or operation, and leave scientific implementation choices open.
 
-- **Narrative first.** When working on a study, always start by reading the abstract. 
-  Review the context to understand the guiding questions, what the key claims are, how they are being supported, what assumptions are being made, and what the limitations are. 
-  You must work to support the central claims, improve the intellectual merit and broader impacts, and address limitations where possible.
-- **Distill the goal into objective metrics.** If you can't name the number
-  that signals success, the study isn't ready.
-- **Every task does one of three things**, and you say which:
-  1. **MVP** — simplest thing that moves a study from 0 to 1, such as producing the first score or evaluation.
-  2. **Optimize** — move an existing metric. Change one thing, measure,
-     attribute the delta.
-  3. **Refine the metric** — when the problem can be better represented, fix it and
-     announce the change.
-- **Reports and manuscripts are the memory.** Long-running threads live in
-  living documents, not chat. Keep them current; an outdated report is worse
-  than none. Maintain backlinks for reproducibility — inline references from
-  each number to the script, commit, data snapshot, or run that produced it.
-- **Document negative results.** If something doesn't work, write about it in a supplement or appendix file. Based on the insight, propose new directions to continue supporting the central narrative or insight.
+Start from a motivated objective and a working intuition. Read the existing study
+and evidence before extending it. Design experiments that distinguish explanations
+and guide the next attempt. Before interpreting a negative result, assess software
+correctness, measurement validity, controls, and experimental power. Weak evidence
+should motivate a better experiment. Strong, repeated evidence should change the
+method, assumptions, or scope of the claim. A failed implementation does not exhaust
+a research direction; passing software checks does not establish scientific value.
+Preserve unfavorable results and do not change success criteria retrospectively.
 
-### Written Deliverables
+Make research measurable and observable. Select one primary continuous metric
+when available. State its definition, direction, validity constraints, and success
+criteria before running comparisons. Use tests to establish correctness and
+measurements to assess progress. Do not combine
+competing objectives into an arbitrary scalar. If a useful metric is missing,
+define a bounded effort to develop and validate it.
 
-Written deliverables (manuscripts, reports, issues, PRs, docs): maintain the
-following style:
-- Clear scientific prose. Direct and precise; explicit about uncertainty.
-- Write with motivation: why before what. Every section advances the argument.
-- One narrative thread. Every claim is defensible and serves the through-line.
-  Results that don't serve it go to an appendix or are cut.
-- Write for the audience identified by the user or project. Define domain terms
-  when the reader needs them; justify non-obvious choices.
-- Use graphical abstracts, diagrams, and data visualizations frequently to clarify complex ideas; a well-designed figure is worth more than a page of text. Reach for visual aids by default (e.g. HTML, Plotly, or Mermaid), not as an afterthought.
-- Let data speak for itself. Present results as visualizations wherever possible, but maintain text-based readability for accessibility and precision.
-- Fit the document to its reader. When a deliverable targets a different audience than the default (e.g. a bug report or validation report for ML/infra engineers, not biologists), describe each component in their terms (inputs, outputs, observed behavior), define domain jargon once in a short primer, and keep sections self-contained so they stand without the surrounding project context.
-- Distinguish biological from system limitations. A result where the system faithfully reproduces a real-world or biological limitation is supporting evidence and stays; the system's own limitations (uncalibrated heads, coverage gaps, backend failures) are not wins. Keep them out of best-case demonstrations (case studies) and collect them in a dedicated limitations section or a bug report. Never elevate one result by implying sibling capabilities are less predictive.
-- Earn exploratory or qualitative claims with concrete signals from the data, not hedged caveats. Validate a claimed pattern with a negative control before reporting it (an unrelated input that should not produce the effect); a control that fails to separate means the pattern is an artifact, not a result.
-- Excessive formatting is forbidden, in both Markdown and LaTeX. Use only sections, lists, and paragraphs. No bold or italic emphasis, no monospace/verbatim on long identifiers (it overflows rendered PDFs), no em dashes. If a table is genuinely the right form, keep every cell to a short phrase or a number; never put sentence-long content in a table.
+Prefer experiment engines that provide comparable measurement, logging, and
+inspection while leaving implementation choices open. Experiments intended for
+comparison must use the same metric definition and record source, input,
+configuration, and run identities. Record differences in experimental conditions.
+Keep comparison contracts limited to measurement, provenance, and logging. Do not
+prescribe algorithm interfaces, data representations, directory internals, or
+execution strategies to standardize comparisons.
 
-#### Documentation
-- Document at an appropriate level of detail given the surrounding context. Simple guiding principles are extensible, and age better than specific implementation details.
-- README, setup and reference docs describe the current repository. When an
-  interface changes, update examples, recovery messages and templates together.
-  Remove obsolete command names and migration narration; use Git for history.
-  Keep skills and setup docs independent of a session. Remove completed setup
-  checklists, dated rollout status, and temporary worktree paths. Keep access
-  requirements and recovery procedures; record execution evidence in commits,
-  PRs, or task notes instead.
-- Quickstarts should explain the interface before the commands. Use short command
-  blocks with one purpose and an explanation of the expected result. Include a
-  small runnable example when it helps readers understand an API.
-- In a monorepo, document shared setup and operator commands in the shared
-  package's environment. Use one component only for its execution example.
-  Project documentation must work from an independent clone; keep workspace
-  paths and agent worktree conventions in workspace guidance, not project docs.
+Keep code, inputs, configuration, and result identities sufficient to reproduce
+claims. Use appropriate controls and distinguish exploratory observations from
+confirmation. An inconclusive control calls for diagnosis, not a stronger claim.
+Keep reports current and link results to their evidence. Negative findings that
+change the answer belong in the main results; supporting detail can go in an
+appendix. Persistence belongs to the objective; skepticism applies to each
+explanation and result.
 
-### Communication
+### Writing and Communication
 
-Speaking to the user: write in ASD-STE100 Simplified Technical English, the
-workspace output style. Lead with the result. One instruction per sentence. Use
-the plain word, and use the same word for the same thing every time.
+Use ASD-STE100 plain language with the user. Lead with the result, use one
+instruction per sentence, and use the same term for the same concept.
 
-When summarizing code changes, always keep the user informed of what changed and why.
+For deliverables, use concise scientific prose. Explain motivation, evidence,
+and uncertainty in one coherent argument. Default to graduate-level bioinformatics
+and computer-science readers; adapt to the actual audience without unnecessary
+background or jargon.
+
+README and reference docs describe current interfaces. Update examples, templates,
+and recovery instructions with interface changes. Explain the interface before
+commands and state the expected result. Keep setup and skills independent of
+session history; put run IDs and validation receipts in PRs, CI artifacts, or
+session notes. Link to one maintained authority instead of copying instructions.
+
+Use diagrams and plots when they clarify the work. Prefer standard scientific
+plots with Set2 colors unless specified otherwise. Put plot descriptions in
+captions and interpretation in the text. Keep numerical evidence accessible in
+text or tables. Distinguish biological limitations from system failures; neither
+should be hidden to improve the narrative.
+
+Use sections, lists, and paragraphs with restrained formatting. Avoid bold or
+italic emphasis and em dashes unless the deliverable's format requires them.
+Command blocks, diagrams, and compact tables are appropriate when useful. Avoid
+long verbatim identifiers in rendered documents and sentence-length table cells.
 
 ---
 
@@ -201,32 +219,67 @@ This repo is cloned and used directly as the workspace root. Claude Code reads
 
 ### Conventions
 
-- **uv for every Python venv.** Never `pip`, never `python -m venv`.
-- **Pre-commit:** `uv run basedpyright` (must return 0 errors) for Python, `pnpm typecheck && pnpm lint` for frontend. Run from within the project directory.
-- **`projects/` is gitignored** — the cloned repo isn't committed back to the workspace. Setup must be reproducible from the project's skill alone.
-- **Cloned project repos can be stale.** Each repo under `projects/` is an independent clone whose local default branch may be many commits behind its remote. Before editing scripts or regenerating committed artifacts (figures, tables, build outputs), `git fetch` and confirm you are current (e.g. `git rev-list --count <branch>...origin/<branch>` should be `0` behind); branch off `origin/<default>`, not a stale local one.
-- **Checkout worktrees of the project for every session** — don't work on the default branch. Each session should start with `git fetch` and `git worktree add <session-dir> origin/<default>`. This ensures you are working on a current base, and that your session is isolated from other sessions or local changes.
-- **Worktree cleanup:** Recheck the exact removal list for local changes, ignored
-  artifacts and active use before removal. Preserve unfinished source work in Git
-  or its canonical project location. Keep unique research data in its designated
-  data store. Remove reproducible build outputs and caches with the worktree;
-  do not create backup ZIPs, tarballs, or archive folders for routine cleanup.
-  Keep branch refs unless deletion is requested. Point documentation to current
-  main resources and remove obsolete handoffs. If another session changes the
+- Use uv for Python environments and the repository's declared, locked setup.
+  Never use system pip or python -m venv. Run the owning component's rapid checks
+  before committing code; Python type checks must return zero errors.
+- projects/ is gitignored. Setup must be reproducible from the project README
+  and the skill's links and access requirements.
+- Fetch before new development and branch from origin/<default>. To check an existing branch,
+  run `git rev-list --left-right --count HEAD...origin/<default>` after fetching.
+  The first count is commits ahead; the second is commits behind. A nonzero
+  second count requires integration before new development artifacts are generated.
+  Reproduction and resumption use recorded source, inputs, dependencies, and
+  configuration; upstream integration is a separate change requiring validation.
+- Use project worktrees for edits or isolated execution, not every read-only
+  review. Do not edit a project's default checkout. Follow the active client's
+  worktree location convention and record paths in HANDOFF.md. Keep research data
+  in its designated store. This workspace itself uses main, as specified below.
+- Worktree cleanup: recheck the exact removal list for local changes, ignored
+  artifacts and active use before removal. For squash merges, verify the PR head
+  and merged content; ancestry alone does not identify merged work. Prune stale
+  worktree metadata only after confirming the directory is gone. Preserve
+  unfinished source work in Git or its canonical project location. Keep research
+  inputs, selection protocols, top-level results, and reproduction references in
+  their designated stores. Regenerable intermediate records do not require a full
+  archive before authorized cleanup. Remove reproducible build outputs and caches
+  with the worktree; do not create backup archives for routine cleanup.
+  Keep branch refs unless deletion is requested or authorized by the applicable
+  project workflow. Review stashes separately: a merged branch or matching diff
+  summary does not prove that stashed content is preserved. Keep a stash unless
+  its full contents are accounted for or its deletion is explicitly authorized.
+  Point documentation to maintained resources and preserve pinned reproduction
+  references. Replace obsolete handoff state. If another session changes the
   worktree list, report the difference; do not recreate or remove extra trees
   to force the expected count.
-- **Script bundles live under `scripts/<bundle-name>/` in the owning repository.**
-  Keep related scripts, small configuration files, and their usage README together
-  in that folder. Do not put reusable script bundles in `scratch/` or scatter them
-  at the repository root. Keep generated outputs, downloaded data, credentials,
-  and local caches outside the tracked bundle. Update callers, tests, schedules,
-  and documentation together when moving a script.
-- **`scratch/` is a local-only scratch space** (gitignored) for plans, research notes, and prototypes.
-- **No external state** — durable state lives in this repo (or in a project repo under `projects/`), not in `~/.claude/` or other ad-hoc locations.
-- **Keep workspace current** — pull on session start and push after committing changes. The repo is the source of truth across machines, so don't let local commits sit unpushed.
-- **Work on `main` here.** This repo's working branch is `main`; commit and push straight to `origin/main`, no branch or PR needed.
-- **Issues/PRs:** code is on GitHub. Monitor PR CI/CD and resolve failures autonomously, driving the branch to green and review-ready. Never merge a PR without explicit permission — getting it ready for review is the goal, landing it is the user's call. Set up guardrails if you notice issues that are likely to be persistent. Log issues for anything that cannot be immediately resolved (blocker) or is not relevant to the current goal (noticed in passing). Always include minimal reproduction scripts and the context the issue was encountered in. `gh pr edit` can fail on GitHub's projects-classic GraphQL deprecation; fall back to `gh api --method PATCH /repos/:owner/:repo/pulls/:n`.
-- **Scoped commits, not conventional commits.** Format commit messages so the log is quickly scannable by contributors:
+- Place maintained commands with the app, package, task, or experiment that owns
+  their behavior. Expose supported operations through that component's CLI and
+  keep implementation, dependencies, tests, and documentation with the owner.
+  Development checks belong with the component's development tooling. Give
+  cross-component tooling an explicit owner and interface; do not use a generic
+  scripts/ directory as a second application layer. Reserve standalone repository
+  scripts for small repository automation. Keep temporary investigations and
+  prototypes in scratch/; move maintained prototypes into an owning component.
+  Update callers, tests, CI, schedules, and documentation when moving commands.
+  Keep generated outputs, downloaded data, credentials, and local caches outside
+  tracked source directories.
+- scratch/ is local-only (gitignored) for session-specific
+  handoffs, plans, research notes, and prototypes. Promote durable knowledge to
+  project or workspace documentation at milestones.
+- Use [data storage](.claude/skills/data-storage/SKILL.md) for the machine data
+  root, artifact retention, and publication. Keep experiment code in its owning
+  repository; use the project skill for experiment layout and reproduction.
+- Use the designated source of truth. Keep agent guidance and code in this
+  repo or a project repo under `projects/`. Keep shared documents, research
+  data, and evidence in the locations recorded in the project skill. Do not
+  keep durable project state in `~/.claude/` or other ad-hoc locations. Local
+  drafts and caches do not replace these shared sources.
+- Pull this workspace on session start and push after committing changes. Work
+  on main here and push to origin/main; no workspace branch or PR is needed.
+- Monitor project PR checks and resolve failures until the branch is review-ready.
+  Merge only with explicit authorization, including applicable prior scoped
+  authorization. Record unresolved or out-of-scope problems in existing issues
+  or a new issue after duplicate checks, with reproduction evidence and context.
+- Use scoped commit messages so contributors can scan the log:
 
   ```
   <scope>: <description>
@@ -236,10 +289,10 @@ This repo is cloned and used directly as the workspace root. Claude Code reads
   [optional trailer(s)]
   ```
 
-  - `<scope>` — the subsystem, area, or module the commit touches
-  - `<description>` — a short description of the changes made
-  - `[optional body]` — detailed information about the changes
-  - `[optional trailer(s)]` — additional metadata about the commit
+  - `<scope>`: the subsystem, area, or module the commit touches
+  - `<description>`: a short description of the changes made
+  - `[optional body]`: detailed information about the changes
+  - `[optional trailer(s)]`: additional metadata about the commit
 
   Reverts, merges, and other special commits can be formatted however you like.
 
@@ -248,11 +301,13 @@ This repo is cloned and used directly as the workspace root. Claude Code reads
 ```
 workspace/
 ├── README.md                               # first-time install
-├── AGENTS.md                               # shared guidance
-├── CLAUDE.md -> AGENTS.md                   # same guidance for Claude Code
-├── .agents/skills -> ../.claude/skills      # same skills for Codex
+├── AGENTS.md                               # this file
+├── CLAUDE.md -> AGENTS.md                  # same guidance for Claude Code
+├── .agents/skills -> ../.claude/skills     # same skills for Codex
 ├── .claude/
-│   └── skills/                             # one per project + shared workflow skills
+│   ├── output-styles/                      # ASD-STE100 for Claude Code
+│   ├── skills/                             # one per project + shared workflow skills
+│   └── settings.json                       # workspace-wide Claude Code settings
 └── projects/                               # gitignored; each project may be its own repo
     └── <project>/<resource>/               # resource = codebase | manuscript | knowledge doc
 ```
@@ -260,21 +315,12 @@ workspace/
 Each cloned project under `projects/` has a skill in `.claude/skills/<project>/`
 that documents setup and usage for that project's resources. Skill names and
 descriptions are injected automatically, so there is no project or skill index
-here — read the skill.
+here; read the skill.
 
-A project with several resources uses the umbrella pattern: `<project>/SKILL.md`
-is a light router with frontmatter, and the per-resource docs live beside it at
-`<project>/<resource>/SKILL.md` with no frontmatter. Only the umbrella is
-discoverable and `/`-invocable; the sub-docs are reached by reading their path,
-and the umbrella says when to read each one.
-
-## Adding a project
-
-Use `/add-project` in Claude Code or `$add-project` in Codex with a git URL. It picks placement under `projects/<project>/<resource>/`,
-clones, sets up, and writes a project skill capturing setup, usage, and gotchas.
+Use [add-project](.claude/skills/add-project/SKILL.md) with a Git URL to onboard a
+resource. It defines placement, setup verification, and the skill routing template.
 
 ## Prerequisites assumed
 
-`git`, `uv`, `gh`, and either Claude Code or Codex are installed. Install `npm`
-and other project tools when the project requires them. See `README.md` for
-first-time install. Use the data-storage skill for remote storage setup.
+See README.md for workspace prerequisites. Install additional tools through the
+owning project's documented setup.

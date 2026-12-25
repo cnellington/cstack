@@ -1,12 +1,13 @@
 # workspace
 
-A workspace template for working across independent projects with Claude Code
-or Codex. Shared guidance and skills live here; each project's code and history
-stay in its own repository.
+An opinionated workspace for software engineering and research with Claude Code
+or Codex. The workspace holds shared agent guidance, settings, and skills.
+Each project's code and history stay in its own repository under the ignored
+`projects/` directory.
 
-AGENTS.md is the shared workspace guidance for Codex and Claude Code. CLAUDE.md
-is a relative symlink to it. Edit AGENTS.md; keep the symlink instead of a second
-copy.
+[AGENTS.md](AGENTS.md) is the shared workspace guidance. CLAUDE.md links to the
+same file. Start there for the rules on project worktrees, rapid verification,
+and reproducible research.
 
 ## Workflow
 
@@ -16,7 +17,7 @@ flowchart LR
     B --> C[Local project and setup skill]
     C --> D[Work and verify]
     D --> E[Improve]
-    E --> F[Shared rules and project docs]
+    E --> F[Code, checks, and guidance]
     F --> D
 ```
 
@@ -25,8 +26,12 @@ flowchart LR
 2. Work in the project and verify the result. Keep one session HANDOFF.md under
    scratch/YYYY-MM-DD-short-purpose/ with the goal, decisions, status, evidence,
    and next action.
-3. Run Improve to put durable lessons in shared guidance, project skills, and
-   project docs. Review, commit, and push changes in the repository that owns them.
+3. Run [Improve](.claude/skills/improve/SKILL.md) when a session exposes a
+   recurring problem. Fix the interface or add a check where possible. Keep
+   setup and usage instructions with the component that owns them.
+
+Workspace changes go to main. Project changes use fresh worktrees and follow
+the owning repository's review rules. Do not merge pull requests without approval.
 
 ## First-time install
 
@@ -70,7 +75,6 @@ follow your chosen agent's sign-in prompts using your own account.
 
 Select Use this template on GitHub to create your own repository, for example
 workspace. Choose private visibility if you will store private project context.
-Only people with access can use a private template.
 
 Replace YOUR-ACCOUNT and the repository name below with your own values:
 
@@ -79,16 +83,8 @@ git clone https://github.com/YOUR-ACCOUNT/workspace.git "$HOME/workspace"
 cd "$HOME/workspace"
 ```
 
-Set your own Git identity for this repository if needed:
-
-```bash
-git config user.name 'Your Name'
-git config user.email 'you@example.com'
-```
-
-Review AGENTS.md and adapt its audience, tool checks, and working preferences to
-your own projects. Start your chosen agent from the workspace root so it can
-find the shared guidance and skills.
+Configure your own Git name and email. This repository does not set an identity.
+Review AGENTS.md before you start your chosen agent from the workspace root.
 
 ### 4. Set up your first project
 
@@ -116,9 +112,10 @@ In Codex, enter:
 $add-project <git-url>
 ```
 
-Replace <git-url> with a repository you want to work on. Add Project decides
-placement under projects/<project>/<resource>/, clones, builds, and writes a
-project skill. No personal projects are included in this template.
+Replace `<git-url>` with a repository you want to work on.
+[Add Project](.claude/skills/add-project/SKILL.md) decides placement under
+`projects/<project>/<resource>/`, clones the repository, runs the documented
+rapid checks, and writes a project skill.
 
 The projects directory is gitignored. Each project is cloned and configured
 separately via its skill. A later workspace clone restores the instructions;
@@ -139,20 +136,33 @@ Configure your own GCP project and bucket only if you use the GCS workflow.
 Invoke /data-storage in Claude Code or $data-storage in Codex. This skill does
 not require a GCP account just to clone or use the workspace for code-only work.
 
-## Shared skills
+### Local data mirror
 
-`.claude/skills/` is the single source for workspace skills. `.agents/skills`
-is a relative symlink to that directory so Codex and Claude Code read the same
-files. Edit skills in the shared directory; do not replace the symlink with a
-copy or run a text conversion over the skills. Product-specific commands and
-paths must retain their actual names.
+Use one WORKSPACE_DATA_DIR for the machine. The default is `~/.workspace-data`.
+Bucket names are its top-level directories. All projects and worktrees reuse it.
+For GCS, copy the workspace example once, then source your local configuration
+explicitly in each shell that runs data commands.
 
-Explicit-only workflows live in the same directory as other skills. The
-`improve` skill reviews the current session and updates workspace guidance.
-Invoke it with `/improve` in Claude Code, or `$improve` (also available through
-`/skills`) in Codex. Its `SKILL.md` sets `disable-model-invocation: true` for
-Claude Code. In `agents/openai.yaml`, `allow_implicit_invocation: false` under
-`policy` does the same for Codex. Neither tool selects it automatically.
+```sh
+test -f .env || cp .env.example .env
+source .env
+mkdir -p "${WORKSPACE_DATA_DIR:?Set WORKSPACE_DATA_DIR in .env}"
+```
+
+This creates the local directory. Follow the
+[GCS access and sync instructions](.claude/skills/data-storage/SKILL.md#gcs-access-and-sync)
+to preview a transfer for one resource.
+
+## Shared agent configuration
+
+The `.agents/skills` link points to `.claude/skills` so Claude Code and Codex use
+the same skills. Edit skills in the shared directory. Claude Code uses the
+[ASD-STE100 output style](.claude/output-styles/asd-ste100.md). The guidance
+also asks both clients to use that writing style.
+
+Project skills hold setup, paths, and operating instructions. Invoke Improve with
+`/improve` in Claude Code or `$improve` in Codex. Neither client selects it
+implicitly.
 
 ## License
 
