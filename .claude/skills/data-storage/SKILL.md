@@ -7,33 +7,29 @@ disable-model-invocation: false
 
 # Data storage and curation
 
-Git holds code, configuration, text-based project documentation, and small results.
 Use remote storage for large files and non-code projects such as documents,
 presentations, and reports. This skill uses GCS by default, but remote storage
 can use Box, Dropbox, Google Drive, iCloud storage, or another service.
 
 Follow the user's or project's chosen service. Record the remote location,
 access requirements, and sync or recovery procedure in the project skill or docs.
-For another service, use its supported tools and storage layout; GCP setup is
-not required. The bucket rules, local mirror layout, and commands below describe
-the default GCS workflow.
-
-For GCS, all data buckets must belong to the user's designated GCP project.
-Local directories are derived working copies, not the source of truth.
+For another service, use its supported tools and storage layout. The bucket rules,
+local mirror layout, and commands below describe the default GCS workflow.
 
 ## Default GCS storage rules
 
-Use a data bucket in the designated GCP project for datasets, checkpoints,
-embeddings, caches, and other large artifacts. Record the bucket and resource
-prefix in the owning repository and experiment README. Confirm bucket ownership
-before using an existing bucket; selecting a project in gcloud does not change
-which project owns a bucket. Manage new buckets and their permissions through
-the project's infrastructure configuration. Do not use a Terraform state bucket
-for application or research data.
+GCS holds retained research artifacts. Local mirrors are working copies.
 
-- Nothing over a few KB goes in git. The only data committed is source files,
-  configs, small JSON libraries and manifests, and the small result figures or
-  tables a document renders.
+Record the bucket and resource prefix for retained datasets, checkpoints,
+embeddings, and run artifacts in the owning repository and experiment README.
+Confirm bucket ownership before using an existing bucket. Selecting a project
+in gcloud does not change which project owns a bucket. Manage new buckets and
+their permissions through the project's infrastructure configuration. Do not
+use a Terraform state bucket for application or research data.
+
+- Git holds source, configuration, manifests, small test fixtures, and compact
+  figures or tables needed to review a document. Keep bulk datasets, checkpoints,
+  and generated run artifacts in GCS, outside source checkouts.
 - Retained large artifacts belong in the bucket. Being regenerable does not by
   itself justify archival: experiment products are the protocol and top-level
   results, with enough documentation to rerun them. Keep intermediates only for
@@ -42,23 +38,18 @@ for application or research data.
   regenerable through documented commands. Preserve code/data revisions and
   configuration; do not require a full experiment database or every candidate
   artifact merely to close out a session.
+- Do not back up environments, caches, duplicate source bundles, or live databases
+  as research artifacts. Database backups follow the service's recovery procedure.
 
-Deciding where a retained file goes: it belongs in the bucket if it is large (more than a
-few MB) or regenerable from code; it belongs in the repo if it is a source file,
-a small config or library, or a result the document or figure renders. When
-unsure, keep the repo lean and put it in the bucket.
+## One local mirror per machine
 
-## GCS local mirror per machine
-
-Export exactly one WORKSPACE_DATA_DIR for the machine. All projects and worktrees
-reuse it. Its immediate children are GCS bucket names. Never create a separate
-data root for a task or run. If the machine root is unknown, establish it before
-preparing data rather than inventing a project-local directory. Do not load .env
-implicitly. Reuse a project's existing canonical data-home variable when it has one.
-
-```sh
-export WORKSPACE_DATA_DIR="$HOME/.workspace-data"
-```
+Export exactly one WORKSPACE_DATA_DIR for the machine. The workspace
+[.env.example](../../../.env.example) defaults to `${HOME}/.workspace-data`.
+Follow the [local mirror setup](../../../README.md#local-data-mirror).
+All projects and worktrees reuse it. Its immediate children are GCS bucket
+names. Never create a separate mirror root for a task or run. If the machine
+root is unknown, establish it before preparing data rather than inventing a
+project-local directory. Do not load .env implicitly.
 
 ```text
 $WORKSPACE_DATA_DIR/
@@ -66,18 +57,9 @@ $WORKSPACE_DATA_DIR/
     <project>/<resource>/
 ```
 
-Maintained experiment code, plotting scripts, and documentation belong in the
-owning repo. Sync selected experimental plots and result data to GCS. Exact source
-snapshots attached to runs are provenance evidence; do not back up duplicate code
-bundles, environments, caches, or live databases. Workspace scratch is for session
-notes, not the durable mirror.
-
-Name experiment directories YYYY-MM-DD-short-description, using the start date
-and a concise free-form topic. Keep the identifier stable and related runs inside
-it. For imported work with no known start date, use the import date and note that
-choice in its README. Each README should support review through purpose, status,
-findings, and reproduction links, without imposing a task, method, or results schema.
-One experiment can span multiple tasks. The experiment chooses its internal layout.
+Experiment code stays in its owning repository. Use the project skill for
+experiment layout and the matching output prefix. Workspace scratch holds
+session notes, not the durable data mirror.
 
 ## GCS access and sync
 
@@ -107,6 +89,8 @@ For ordinary directory transfers with no managed publication protocol, set a
 resource prefix and preview a download:
 
 ```sh
+: "${WORKSPACE_DATA_DIR:?Source the workspace .env first}"
+: "${DATA_BUCKET:?Set DATA_BUCKET first}"
 export DATA_PREFIX='your-project/your-resource'
 mkdir -p "$WORKSPACE_DATA_DIR/$DATA_BUCKET/$DATA_PREFIX"
 gcloud storage rsync "gs://$DATA_BUCKET/$DATA_PREFIX" "$WORKSPACE_DATA_DIR/$DATA_BUCKET/$DATA_PREFIX" --recursive --dry-run
@@ -116,6 +100,9 @@ Inspect the proposed changes, then repeat without --dry-run to download. To
 preview publishing changes back to the same prefix:
 
 ```sh
+: "${WORKSPACE_DATA_DIR:?Source the workspace .env first}"
+: "${DATA_BUCKET:?Set DATA_BUCKET first}"
+: "${DATA_PREFIX:?Set DATA_PREFIX first}"
 gcloud storage rsync "$WORKSPACE_DATA_DIR/$DATA_BUCKET/$DATA_PREFIX" "gs://$DATA_BUCKET/$DATA_PREFIX" --recursive --dry-run
 ```
 
